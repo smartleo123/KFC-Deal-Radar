@@ -5,8 +5,17 @@ const {JSDOM}=require("jsdom");
 async function main(){
  const html=fs.readFileSync("index.html","utf8");
  const official=JSON.parse(fs.readFileSync("data/official.json","utf8"));
- // Keep DOM tests independent of calendar time and upstream expiry dates.
- official.coupon_list=official.coupon_list.map(c=>({...c,start_date:"2000-01-01",end_date:"2099-12-31"}));
+ // Keep DOM tests independent of expiry dates and the 400-card render cap.
+ official.coupon_list=official.coupon_list.slice(0,8).map(c=>({...c,start_date:"2000-01-01",end_date:"2099-12-31"}));
+ // Explicit fixtures stay available even after the live coupons expire.
+ const chickenFixtures=[
+   [9999985,"爆脆無骨雞腿霸(不辣)"],
+   [9999986,"咔啦脆雞堡＋青花椒香麻脆雞(辣)"],
+   [9999987,"咔啦脆雞堡"]
+ ];
+ for(const [coupon_code,name] of chickenFixtures){
+   official.coupon_list.push({coupon_code,name,price:99,items:[{name,count:1}],end_date:"2099-12-31"});
+ }
  const singles=JSON.parse(fs.readFileSync("data/singles.json","utf8"));
  assert(official.coupon_list.length>0,"Fixture must contain coupons");
  assert(html.includes('rel="icon" type="image/svg+xml" href="./favicon.svg"'),"Site must point to the published favicon");
@@ -78,6 +87,17 @@ async function main(){
  assert.equal(w.document.querySelectorAll(".pricing-note").length,1,"One shared pricing note must exist");
  assert($("pricingNote").textContent.includes("肯德基官網單點定價"),"Pricing note must explain the comparison basis");
  assert(w.document.querySelector(".item-filter .filter-heading")?.textContent==="餐點品項","Meal category label must remain");
+ const chickenButton=w.document.querySelector('[data-food="炸雞"]');
+ const hasCoupon=code=>Boolean($("coupon-"+code));
+ chickenButton.click();
+ assert.equal(chickenButton.dataset.mode,"include");
+ assert(hasCoupon(9999985) && hasCoupon(9999986),"Include must show boneless chicken and mixed meals");
+ assert(!hasCoupon(9999987),"Include must hide burger-only meals");
+ chickenButton.click();
+ assert.equal(chickenButton.dataset.mode,"exclude");
+ assert(!hasCoupon(9999985) && !hasCoupon(9999986),"Exclude must hide both chicken meals");
+ assert(hasCoupon(9999987),"Exclude must keep a burger-only meal");
+ $("reset").click();
  const foodButton=[...w.document.querySelectorAll("[data-food]")].find(b=>b.dataset.food==="飲料");
  assert(foodButton,"Food filter must include drinks");
  foodButton.click();

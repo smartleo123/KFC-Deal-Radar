@@ -22,6 +22,15 @@ assert.equal(matchingFoodGroups(burger)['炸雞'],false);
 assert.equal(matchingFoodGroups(chicken)['炸雞'],true);
 assert.equal(matchingFoodGroups(chicken)['漢堡'],false);
 assert.equal(matchingFoodGroups(burger)['飲料'],true);
+const classify=(...names)=>matchingFoodGroups({items:names.map(name=>({name}))});
+assert.equal(classify('爆脆無骨雞腿霸(不辣)')['炸雞'],true);
+assert.equal(classify('青花椒香麻脆雞(辣)')['炸雞'],true);
+assert.equal(classify('咔啦脆雞堡','炸雞捲餅')['炸雞'],false);
+for(const plus of ['+','＋']){
+ const groups=classify('咔啦脆雞堡'+plus+'咔啦脆雞');
+ assert.equal(groups['炸雞'],true);
+ assert.equal(groups['漢堡'],true);
+}
 assert.equal(withinBudget(150,'100','200'),true);
 assert.equal(withinBudget(99,'100','200'),false);
 assert.equal(withinBudget(250,'100','200'),false);

@@ -4,7 +4,7 @@ const SOURCE="https://winedays.github.io/KCouper";
 const $=id=>document.getElementById(id);
 const drinkRE=/飲料|可樂|百事|雪碧|七喜|汽水|紅茶|綠茶|奶茶|咖啡|拿鐵|美式|檸檬茶|檸檬風味|果汁|冰茶|氣泡水|烏龍茶|無糖茶|冷泡茶|鮮奶茶|激浪|蜜桃茶/;
 const foodGroups={
- "炸雞":/炸雞|咔啦脆雞|雞腿桶|雞翅|雞塊|雞米花|雞柳|雞排|雞腿排|爆脆雞|雞腿肉/,
+ "炸雞":/炸雞|咔啦脆雞|雞腿桶|雞翅|雞塊|雞米花|雞柳|雞排|雞腿排|爆脆雞|雞腿肉|無骨雞腿霸|青花椒香麻脆雞/,
  "漢堡":/漢堡|雞腿堡|脆雞堡|起司堡|蝦堡|牛肉堡|花生堡|烤雞堡/,
  "蛋撻":/蛋撻|原蛋|葡式蛋塔|蛋塔/,
  "薯條／點心":/薯條|香酥脆薯|雞米花|雞塊|洋蔥圈|薯球|地瓜球|點心|蝦塊/,
@@ -13,7 +13,11 @@ const foodGroups={
 };
 function matchingFoodGroups(c){
  const names=(c.items||[]).map(i=>String(i.name||""));
- return Object.fromEntries(Object.entries(foodGroups).map(([key,re])=>[key,names.some(n=>re.test(n) && (key!=="炸雞" || !/堡|捲餅/.test(n)))]));
+ // A feed item can bundle separate dishes with "+" or "＋".
+ const components=names.flatMap(name=>name.split(/[+＋]/));
+ return Object.fromEntries(Object.entries(foodGroups).map(([key,re])=>[key,key==="炸雞"
+  ? components.some(part=>re.test(part)&&!/堡|捲餅/.test(part))
+  : names.some(name=>re.test(name))]));
 }
 function withinBudget(price,min,max){
  const low=min===""?null:Number(min),high=max===""?null:Number(max);
